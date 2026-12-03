@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - codex/totti-sdk-preflight-20261029
+      - codex/totti-duplex-recovery-20261203
 permissions:
   contents: read
 concurrency:
@@ -39,6 +40,11 @@ jobs:
         run: |
           set -euo pipefail
           bash preflight/run-contracts.sh | tee build/contracts-${{ matrix.audio }}.txt
+      - name: Exercise graph configuration with simulated hardware callbacks
+        if: matrix.audio == 'duplex'
+        run: |
+          set -euo pipefail
+          bash preflight/configuration-test/run.sh | tee build/configuration-results.txt
       - name: Compile and execute actual AVFoundation PCM-copy checks on macOS
         if: matrix.audio == 'duplex'
         run: |
@@ -71,10 +77,12 @@ jobs:
           command+=(build)
           "${command[@]}" | tee "build/ios-$AUDIO_VARIANT-build.txt"
       - name: Package ad-hoc IPA for owner re-signing, never install
+        if: github.ref_name == 'codex/totti-sdk-preflight-20261029'
         env:
           AUDIO_VARIANT: ${{ matrix.audio }}
         run: bash preflight/package-ipa.sh
       - name: Upload isolated test package
+        if: github.ref_name == 'codex/totti-sdk-preflight-20261029'
         uses: actions/upload-artifact@v4
         with:
           name: totti-test-${{ matrix.audio }}-resignable

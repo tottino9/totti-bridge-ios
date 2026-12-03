@@ -19,6 +19,27 @@ final class TottiDuplexAudio {
     private var configurationObserver: NSObjectProtocol?
     private var wanted = false
     private var recoveryAttempts = 0
+    private var startupConfiguration: GraphConfiguration?
+
+    private struct GraphConfiguration: Equatable {
+        let input: AVAudioFormat
+        let output: AVAudioFormat
+        let inputPorts: [String]
+        let outputPorts: [String]
+
+        init?(_ graph: AVAudioEngine) {
+            input = graph.inputNode.outputFormat(forBus: 0)
+            output = graph.outputNode.outputFormat(forBus: 0)
+            let route = AVAudioSession.sharedInstance().currentRoute
+            guard input.sampleRate > 0, input.channelCount > 0,
+                  output.sampleRate > 0, output.channelCount > 0,
+                  !route.inputs.isEmpty, !route.outputs.isEmpty,
+                  route.inputs.allSatisfy({ $0.portType == .bluetoothHFP }),
+                  route.outputs.allSatisfy({ $0.portType == .bluetoothHFP }) else { return nil }
+            inputPorts = route.inputs.map(\.uid)
+            outputPorts = route.outputs.map(\.uid)
+        }
+    }
     private var inputSuspended = false
     private var stoppedSince: Double?
     nonisolated private let inputQueue = TottiAudioCallbackQueue<(UUID,Data)>()
@@ -93,6 +114,10 @@ final class TottiDuplexAudio {
                 self.configurationChanged()
             }
         }
+        // Compare with the actual format the input tap and its converter use.
+        if let configuration = GraphConfiguration(graph), configuration.input == source {
+            startupConfiguration = configuration
+        }
         graph.prepare()
         try graph.start()
         inputSuspended = false
@@ -129,6 +154,15 @@ final class TottiDuplexAudio {
 
     private func configurationChanged() {
         guard wanted else { return }
+        // A notification queued during startup can arrive after start() returns.
+        // Keep a running, identical HFP graph only until it delivers its first PCM.
+        // This path neither grants readiness nor refreshes the owner's PCM watchdog.
+        if let original = startupConfiguration, let graph = engine, graph.isRunning,
+           !inputSuspended, completed == nil,
+           graph.inputNode.isVoiceProcessingEnabled, !graph.inputNode.isVoiceProcessingBypassed,
+           GraphConfiguration(graph) == original {
+            return
+        }
         invalidateInputOnce()
         // The owner may cancel while withdrawing readiness; never resurrect it.
         guard wanted else { return }
@@ -151,6 +185,7 @@ final class TottiDuplexAudio {
         while let (token,data)=inputQueue.take() {
             guard generation==token else{continue}
             guard inputAvailable() else { continue }
+            startupConfiguration = nil
             receive?(data)
         }
     }
@@ -220,6 +255,7 @@ final class TottiDuplexAudio {
             NotificationCenter.default.removeObserver(configurationObserver)
             self.configurationObserver = nil
         }
+        startupConfiguration = nil
         generation = UUID()
         inputQueue.clear()
         cancelPlayback()
