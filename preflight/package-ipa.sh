@@ -11,7 +11,7 @@ cp -R "$source_app" "$package_root/Payload/"
 app="$package_root/Payload/RokidLyricsIOS.app"
 plist="$app/Info.plist"
 test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")" = com.anezium.rokidlyrics
-/usr/libexec/PlistBuddy -c 'Set :CFBundleVersion 1029' "$plist"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleVersion 1203' "$plist"
 /usr/libexec/PlistBuddy -c "Add :TottiPreflightCommit string $GITHUB_SHA" "$plist"
 /usr/libexec/PlistBuddy -c "Add :TottiAudioVariant string $AUDIO_VARIANT" "$plist"
 if [ -d "$app/Frameworks" ]; then
@@ -32,7 +32,7 @@ with zipfile.ZipFile(path) as z:
     assert z.testzip() is None
     p = plistlib.loads(z.read('Payload/RokidLyricsIOS.app/Info.plist'))
     assert p['CFBundleIdentifier'] == 'com.anezium.rokidlyrics'
-    assert p['CFBundleVersion'] == '1029'
+    assert p['CFBundleVersion'] == '1203'
     assert p['TottiPreflightCommit'] == os.environ['GITHUB_SHA']
     assert p['TottiAudioVariant'] == os.environ['AUDIO_VARIANT']
 with open(path, 'rb') as f:
