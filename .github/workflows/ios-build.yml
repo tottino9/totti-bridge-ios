@@ -7,8 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - codex/totti-sdk-preflight-20261029
-      - codex/totti-duplex-recovery-20261203
+      - codex/totti-device-update-20261203
 permissions:
   contents: read
 concurrency:
@@ -77,12 +76,12 @@ jobs:
           command+=(build)
           "${command[@]}" | tee "build/ios-$AUDIO_VARIANT-build.txt"
       - name: Package ad-hoc IPA for owner re-signing, never install
-        if: github.ref_name == 'codex/totti-sdk-preflight-20261029'
+        if: github.ref_name == 'codex/totti-device-update-20261203' && matrix.audio == 'duplex'
         env:
           AUDIO_VARIANT: ${{ matrix.audio }}
         run: bash preflight/package-ipa.sh
       - name: Upload isolated test package
-        if: github.ref_name == 'codex/totti-sdk-preflight-20261029'
+        if: github.ref_name == 'codex/totti-device-update-20261203' && matrix.audio == 'duplex'
         uses: actions/upload-artifact@v4
         with:
           name: totti-test-${{ matrix.audio }}-resignable
