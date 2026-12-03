@@ -102,7 +102,7 @@ class RodeClient(
                         when (event.optString("type")) {
                             "totti_listening" -> {
                                 val epoch = event.optString("input_epoch").toLongOrNull() ?: 0L
-                                if (epoch >= inputEpoch) {
+                                if (acceptsListening(epoch, inputEpoch)) {
                                     inputEpoch = epoch
                                     captureReadyOnce = true; setState(RodeState.LISTENING, "話しかけてください")
                                 }
@@ -166,6 +166,12 @@ class RodeClient(
                     releaseLock()
                 }
     }
+
+    // The same ready notification can arrive again after transcription or TTS.
+    // Only a newer input cycle may re-open readiness from those states.
+    internal fun acceptsListening(epoch: Long, currentEpoch: Long): Boolean =
+        epoch > currentEpoch || (epoch == currentEpoch &&
+            (state == RodeState.PREPARING || state == RodeState.LISTENING))
 
     private fun stopTurn() {
         generation += 1

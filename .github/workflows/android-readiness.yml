@@ -1,7 +1,7 @@
 name: Isolated Android readiness validation
 on:
   push:
-    branches: [codex/totti-readiness-20261029]
+    branches: [codex/totti-readiness-20261029, codex/totti-resume-20261203]
 permissions:
   contents: read
 jobs:
@@ -32,6 +32,7 @@ jobs:
           if [[ "$SOURCE_VARIANT" == baseline ]]; then
             cp android-readiness-validation/baseline/*.kt android-readiness-validation/app/src/main/java/com/helm/rode/
             rm android-readiness-validation/app/src/test/java/com/helm/rode/ReadinessPresentationTest.kt
+            rm android-readiness-validation/app/src/test/java/com/helm/rode/ReadinessEventOrderTest.kt
           fi
           { git rev-parse HEAD; java -version; gradle --version; } > android-readiness-validation/build-records/environment.txt 2>&1
       - name: Build app and execute JVM / Robolectric tests
